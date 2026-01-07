@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>상식 퀴즈 게임</title>
+<style>
+body { margin:0; padding:0; font-family:Arial; text-align:center; background:#111; color:white; transition: background 0.5s;}
+.box { max-width:600px; margin:50px auto; padding:20px; background:rgba(0,0,0,0.7); border-radius:10px;}
+input,button { padding:10px; font-size:16px;}
+#scoreBox{margin:10px 0;}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <h1>🔥 상식 퀴즈 🔥</h1>
+  <div id="scoreBox">
+    점수: <span id="score">0</span> | 콤보: <span id="combo">0</span> | 티어: <span id="tier">나무</span>
+  </div>
+  <p id="question"></p>
+  <input id="answer" placeholder="정답 입력">
+  <br><br>
+  <button id="btn">제출</button>
+  <p id="result"></p>
+</div>
+
+<audio id="bgm" loop autoplay>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_77c5ef1f7b.mp3?filename=upbeat-pop-13632.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// --- 문제 데이터 50개 예시 ---
+const quiz = [
+  {q:"대한민국의 수도는?", a:"서울"},
+  {q:"1+1은?", a:"2"},
+  {q:"한글을 만든 왕은?", a:"세종대왕"},
+  {q:"태양계에서 가장 큰 행성은?", a:"목성"},
+  {q:"물의 화학식은?", a:"H2O"},
+  {q:"세계에서 가장 긴 강은?", a:"나일"},
+  {q:"빛의 속도는?", a:"299792458"},
+  {q:"피카소의 국적은?", a:"스페인"},
+  {q:"파리의 에펠탑이 있는 나라는?", a:"프랑스"},
+  {q:"지구의 위성은?", a:"달"},
+  {q:"우리나라 대통령의 임기는 몇 년?", a:"5"},
+  {q:"컴퓨터의 중앙처리장치 약자?", a:"CPU"},
+  {q:"영국의 수도는?", a:"런던"},
+  {q:"미국의 수도는?", a:"워싱턴"},
+  {q:"아이폰 제조사는?", a:"애플"},
+  {q:"세계에서 가장 높은 산은?", a:"에베레스트"},
+  {q:"서울의 대표적인 탑은?", a:"N서울타워"},
+  {q:"코알라의 주식은?", a:"유칼립투스"},
+  {q:"수학에서 원주율 π값?", a:"3.141592"},
+  {q:"태양계 행성 중 빨간 행성?", a:"화성"},
+  {q:"노벨상은 어느 나라?", a:"스웨덴"},
+  {q:"대학에서 학사 다음 단계?", a:"석사"},
+  {q:"전기의 단위는?", a:"볼트"},
+  {q:"물고기의 아가미는?", a:"아가미"},
+  {q:"세계 3대 미항 중 하나는?", a:"뉴욕"},
+  {q:"우리나라의 대표 전통 음식?", a:"김치"},
+  {q:"바나나의 주요 생산지는?", a:"필리핀"},
+  {q:"컴퓨터 언어 HTML 약자?", a:"HyperTextMarkUpLanguage"},
+  {q:"코로나19가 시작된 해?", a:"2019"},
+  {q:"피카츄의 속성?", a:"전기"},
+  {q:"인공지능 영어?", a:"AI"},
+  {q:"비행기의 양력 발생 원리?", a:"날개"},
+  {q:"원자번호 1번은?", a:"수소"},
+  {q:"세계에서 가장 큰 바다는?", a:"태평양"},
+  {q:"달의 표면 색?", a:"회색"},
+  {q:"인류 최초 달 착륙 년도?", a:"1969"},
+  {q:"가장 가까운 별?", a:"태양"},
+  {q:"우리나라 화폐 단위?", a:"원"},
+  {q:"태권도의 나라?", a:"한국"},
+  {q:"세계에서 가장 많이 쓰이는 언어?", a:"영어"},
+  {q:"나이키의 창립자?", a:"필나이트"},
+  {q:"마이크로소프트 창립자?", a:"빌게이츠"},
+  {q:"세계 최대 SNS?", a:"페이스북"},
+  {q:"전기의 발명가?", a:"에디슨"},
+  {q:"지구의 평균 기온?", a:"15"},
+  {q:"최초의 프로그래밍 언어?", a:"포트란"},
+  {q:"오페라의 기원?", a:"이탈리아"},
+  {q:"세계 7대 불가사의 중 하나?", a:"피라미드"},
+  {q:"소금의 화학식?", a:"NaCl"},
+  {q:"우리나라의 삼일절은 몇 월?", a:"3"},
+  {q:"세계에서 가장 작은 나라?", a:"바티칸시국"}
+];
+
+// --- 점수, 콤보, 티어 ---
+let score=0, combo=0;
+let index=0;
+
+const scoreSpan=document.getElementById("score");
+const comboSpan=document.getElementById("combo");
+const tierText=document.getElementById("tier");
+const question=document.getElementById("question");
+const answer=document.getElementById("answer");
+const result=document.getElementById("result");
+const btn=document.getElementById("btn");
+const bgm=document.getElementById("bgm");
+
+// 티어 조건
+const tiers=[
+  {score:0, name:"나무", bg:"#111", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_77c5ef1f7b.mp3?filename=upbeat-pop-13632.mp3"},
+  {score:10, name:"브론즈", bg:"#2b2b2b", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_77c5ef1f7b.mp3?filename=upbeat-pop-13632.mp3"},
+  {score:20, name:"실버", bg:"#555", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_75d1a40c7f.mp3?filename=energetic-pop-13703.mp3"},
+  {score:30, name:"골드", bg:"#daa520", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_75d1a40c7f.mp3?filename=energetic-pop-13703.mp3"},
+  {score:50, name:"플래티넘", bg:"#e5e4e2", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_8fc8a3ee27.mp3?filename=epic-anthem-13202.mp3"},
+  {score:66, name:"다이아", bg:"#00ffff", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_8fc8a3ee27.mp3?filename=epic-anthem-13202.mp3"},
+  {score:100, name:"레드 다이아", bg:"#ff0000", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_2d1a74c58c.mp3?filename=epic-hero-13761.mp3"},
+  {score:150, name:"블루 다이아", bg:"#00f", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_2d1a74c58c.mp3?filename=epic-hero-13761.mp3"},
+  {score:200, name:"그랜드 핑크 다이아", bg:"#ff69b4", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_3b43b5e1e1.mp3?filename=epic-intense-13247.mp3"},
+  {score:300, name:"방사능 물질", bg:"#7fff00", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_3b43b5e1e1.mp3?filename=epic-intense-13247.mp3"},
+  {score:1000, name:"우주", bg:"#000033", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c77e7f99f.mp3?filename=epic-space-13845.mp3"},
+  {score:10000, name:"신 레벨", bg:"#ff00ff", music:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c77e7f99f.mp3?filename=epic-space-13845.mp3"}
+];
+
+// --- 문제 랜덤 섞기 ---
+function shuffle(array){ for(let i=array.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } }
+shuffle(quiz);
+
+function updateTier(){
+  for(let i=tiers.length-1;i>=0;i--){
+    if(score>=tiers[i].score){
+      tierText.innerText=tiers[i].name;
+      document.body.style.background=tiers[i].bg;
+      bgm.src=tiers[i].music;
+      bgm.play();
+      break;
+    }
+  }
+}
+
+function normalize(t){ return t.replace(/\s/g,""); }
+
+function loadQuestion(){
+  if(index>=quiz.length) shuffle(quiz), index=0;
+  question.innerText = quiz[index].q;
+  answer.value = "";
+  result.innerText = "";
+}
+
+btn.addEventListener("click", ()=>{
+  const user=normalize(answer.value);
+  const correct=normalize(quiz[index].a);
+  if(user===correct){
+    combo++; score+=combo;
+    result.innerText="정답! +" + combo + "점";
+  }else{
+    combo=0;
+    result.innerText="틀림!";
+  }
+  scoreSpan.innerText=score;
+  comboSpan.innerText=combo;
+  updateTier();
+  index++;
+  loadQuestion();
+});
+
+loadQuestion();
+</script>
+
+</body>
+</html>
